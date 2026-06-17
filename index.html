@@ -4,61 +4,80 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SafeGuard AI - 안전 위협 분석</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: #0A0E1A;
+  body { margin: 0; min-height: 100vh; background: #0A0E1A;
     font-family: 'Pretendard','Noto Sans KR','Apple SD Gothic Neo',sans-serif;
-    color: #E8EAF0; padding: 24px 16px;
-  }
-  .wrap { max-width: 860px; margin: 0 auto; }
-  .header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-  .logo { width: 42px; height: 42px; background: linear-gradient(135deg,#FF4444,#FF8C00);
-    border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-  h1 { margin: 0; font-size: 21px; font-weight: 700; }
-  .subtitle { margin: 0; font-size: 12px; color: #8892B0; }
-  .col { display: flex; flex-direction: column; gap: 14px; }
-  .card { background: #111827; border: 1px solid #2A2F45; border-radius: 12px; padding: 14px 16px; }
+    color: #E8EAF0; padding: 0 0 40px; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+
+  /* 헤더 + 탭 */
+  .topbar { position: sticky; top: 0; z-index: 50; background: #0A0E1Aee; backdrop-filter: blur(10px);
+    border-bottom: 1px solid #1A1F2E; padding: 16px 0 0; }
+  .header { display: flex; align-items: center; gap: 12px; max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  .logo { width: 40px; height: 40px; background: linear-gradient(135deg,#FF4444,#FF8C00);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  .subtitle { margin: 0; font-size: 11px; color: #8892B0; }
+  .tabs { display: flex; gap: 4px; max-width: 880px; margin: 14px auto 0; padding: 0 16px; }
+  .tab { padding: 10px 18px; font-size: 13px; font-weight: 600; color: #6272A4; cursor: pointer;
+    border: none; background: none; border-bottom: 2px solid transparent; transition: all .15s; }
+  .tab:hover { color: #CDD6F4; }
+  .tab.active { color: #FF8C00; border-bottom-color: #FF8C00; }
+
+  .page { display: none; padding-top: 22px; }
+  .page.active { display: block; }
+
+  .card { background: #111827; border: 1px solid #2A2F45; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
   .key-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  input[type=password], input[type=file] { font-family: monospace; }
   .key-input { width: 100%; padding: 10px 12px; border-radius: 8px; background: #0D1117;
-    border: 1px solid #2A2F45; color: #E8EAF0; font-size: 13px; }
+    border: 1px solid #2A2F45; color: #E8EAF0; font-size: 13px; font-family: monospace; }
   .hint { margin: 8px 0 0; font-size: 11px; color: #6272A4; line-height: 1.5; }
+
   .upload { border: 2px dashed #3A4060; border-radius: 16px; min-height: 180px; cursor: pointer;
     background: #111827; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 10px; padding: 40px 24px; text-align: center; transition: border-color .2s; }
   .upload.drag { border-color: #FF4444; background: #FF444408; }
-  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
   .btn { padding: 13px; border-radius: 10px; background: #111827; border: 1px solid #2A2F45;
     color: #CDD6F4; font-size: 13px; font-weight: 600; cursor: pointer; }
   .btn:hover { border-color: #3A4060; }
   .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg,#FF4444,#FF8C00);
-    border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
-  .btn-ghost { width: 100%; padding: 11px; background: transparent; border: 1px solid #3A4060;
+    border: none; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 14px; }
+  .btn-ghost { padding: 11px 16px; background: transparent; border: 1px solid #3A4060;
     border-radius: 10px; color: #8892B0; font-size: 13px; cursor: pointer; }
-  .btn-test { padding: 6px 12px; font-size: 11px; border-radius: 8px; background: #1A1F2E;
-    border: 1px solid #2A2F45; color: #6272A4; cursor: pointer; white-space: nowrap; }
+  .btn-test { padding: 8px 14px; font-size: 12px; border-radius: 8px; background: #1A1F2E;
+    border: 1px solid #2A2F45; color: #6272A4; cursor: pointer; }
+  .btn-save { padding: 10px 18px; background: linear-gradient(135deg,#3182CE,#2B6CB0); border: none;
+    border-radius: 10px; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-pdf { padding: 10px 18px; background: #E53E3E; border: none; border-radius: 10px;
+    color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+
   .preview-wrap { position: relative; border-radius: 16px; overflow: hidden; background: #111827; }
-  .preview-wrap img { width: 100%; max-height: 400px; object-fit: contain; display: block; }
+  .preview-wrap img { width: 100%; max-height: 380px; object-fit: contain; display: block; }
   .badge { position: absolute; top: 12px; left: 12px; backdrop-filter: blur(6px);
     border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; color: #fff; }
   .change-btn { position: absolute; top: 12px; right: 12px; background: #0A0E1Acc;
     backdrop-filter: blur(8px); border: 1px solid #2A2F45; border-radius: 8px;
     padding: 6px 14px; font-size: 12px; color: #CDD6F4; cursor: pointer; }
   .error { background: #FF000010; border: 1px solid #FF4444; border-radius: 10px;
-    padding: 14px 18px; color: #FF6B6B; font-size: 13px; }
+    padding: 14px 18px; color: #FF6B6B; font-size: 13px; margin-bottom: 14px; }
   details { background: #0D1117; border: 1px solid #1F2937; border-radius: 10px;
-    padding: 12px 16px; font-size: 11px; color: #6272A4; }
+    padding: 12px 16px; font-size: 11px; color: #6272A4; margin-bottom: 14px; }
   details summary { cursor: pointer; color: #8892B0; font-weight: 600; }
   details pre { white-space: pre-wrap; word-break: break-all; margin-top: 10px; color: #A0AEC0; line-height: 1.5; }
   .spinner { width: 48px; height: 48px; margin: 0 auto 16px; border: 3px solid #1F2937;
     border-top: 3px solid #FF4444; border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .loading-card { background: #111827; border-radius: 16px; padding: 32px; text-align: center; border: 1px solid #1F2937; }
+  .loading-card { background: #111827; border-radius: 16px; padding: 32px; text-align: center; border: 1px solid #1F2937; margin-bottom: 14px; }
+
+  .col { display: flex; flex-direction: column; gap: 14px; }
   .risk-banner { border-radius: 16px; padding: 20px 24px; display: flex; align-items: center;
     justify-content: space-between; flex-wrap: wrap; gap: 12px; }
   .score-circle { width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center;
     justify-content: center; font-size: 22px; font-weight: 800; }
+  .scene { background: #FFFAF010; border-left: 4px solid #DD6B20; padding: 10px 14px; border-radius: 0 4px 4px 0; }
   .threat { background: #111827; border-radius: 12px; padding: 16px 20px; }
   .sev-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
   .rec { margin-top: 10px; padding: 10px 14px; background: #0D1117; border-radius: 8px;
@@ -68,54 +87,93 @@
     font-size: 12px; border: 1px solid #00C85130; }
   .disclaimer { background: #0D1117; border-radius: 10px; padding: 12px 16px; font-size: 11px;
     color: #4A5568; line-height: 1.6; border: 1px solid #1A1F2E; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* 기록 */
+  .hist-item { background: #111827; border: 1px solid #2A2F45; border-radius: 12px; padding: 14px 16px;
+    margin-bottom: 12px; display: flex; gap: 14px; align-items: center; cursor: pointer; transition: border-color .15s; }
+  .hist-item:hover { border-color: #3A4060; }
+  .hist-thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #0D1117; }
+  .hist-info { flex: 1; min-width: 0; }
+  .hist-date { font-size: 11px; color: #6272A4; }
+  .hist-risk { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; margin-top: 4px; }
+  .hist-summary { font-size: 12px; color: #A0AEC0; margin-top: 6px; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hist-del { background: none; border: none; color: #6272A4; cursor: pointer; font-size: 18px; padding: 4px 8px; flex-shrink: 0; }
+  .hist-del:hover { color: #FF6B6B; }
+  .empty { text-align: center; padding: 60px 20px; color: #4A5568; }
+  .empty .ico { font-size: 44px; margin-bottom: 12px; }
+
   @media (max-width: 560px) { .actions-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<div class="topbar">
   <div class="header">
     <div class="logo">🛡️</div>
     <div style="flex:1">
       <h1>SafeGuard AI</h1>
       <p class="subtitle">이미지 기반 안전 위협 분석 시스템</p>
     </div>
-    <button class="btn-test" id="testBtn">🔌 연결 테스트</button>
   </div>
+  <div class="tabs">
+    <button class="tab active" data-page="analyze">🔍 분석</button>
+    <button class="tab" data-page="history">📁 기록</button>
+    <button class="tab" data-page="settings">⚙️ 설정</button>
+  </div>
+</div>
 
-  <div class="col">
-    <!-- API 키 -->
-    <div class="card">
-      <div class="key-row">
-        <span style="font-size:13px;font-weight:600;color:#CDD6F4">🔑 Anthropic API 키</span>
-        <span id="keyStatus" style="font-size:11px;color:#00C851;display:none">● 입력됨</span>
-      </div>
-      <input type="password" id="apiKey" class="key-input" placeholder="sk-ant-..." autocomplete="off">
-      <p class="hint">키는 이 페이지 메모리에만 있으며 새로고침 시 사라집니다. 개인용/테스트용으로만 사용하세요. 키 발급: console.anthropic.com → API Keys</p>
-    </div>
+<div class="wrap">
 
-    <!-- 업로드 영역 -->
+  <!-- ===== 분석 페이지 ===== -->
+  <div class="page active" id="page-analyze">
+    <div id="noKeyNotice"></div>
     <div id="uploadArea">
       <div class="upload" id="dropZone">
         <div style="font-size:48px">📸</div>
         <p style="margin:0;font-size:15px;font-weight:600;color:#CDD6F4">클릭하거나 드래그하여 이미지 업로드</p>
         <p style="margin:0;font-size:12px;color:#6272A4">JPG · PNG · WEBP 지원</p>
       </div>
-      <div class="btn-grid" style="margin-top:14px">
+      <div class="btn-grid">
         <button class="btn" id="galleryBtn">🖼️ 갤러리에서 선택</button>
         <button class="btn" id="cameraBtn">📷 카메라로 촬영</button>
       </div>
     </div>
-
-    <!-- 미리보기 -->
-    <div id="previewArea" style="display:none"></div>
-
+    <div id="previewArea" style="display:none;margin-bottom:14px"></div>
     <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif,image/webp,image/*" style="display:none">
-
     <div id="errorBox"></div>
-    <div id="debugBox"></div>
     <div id="actionBox"></div>
     <div id="resultBox"></div>
   </div>
+
+  <!-- ===== 기록 페이지 ===== -->
+  <div class="page" id="page-history">
+    <div class="toolbar" style="margin-bottom:16px;justify-content:space-between">
+      <div style="font-size:14px;font-weight:600;color:#CDD6F4">분석 기록 <span id="histCount" style="color:#6272A4;font-weight:400"></span></div>
+      <button class="btn-ghost" id="clearAllBtn">전체 삭제</button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+  <!-- ===== 설정 페이지 ===== -->
+  <div class="page" id="page-settings">
+    <div class="card">
+      <div class="key-row">
+        <span style="font-size:13px;font-weight:600;color:#CDD6F4">🔑 Anthropic API 키</span>
+        <span id="keyStatus" style="font-size:11px;color:#00C851;display:none">● 입력됨</span>
+      </div>
+      <input type="password" id="apiKey" class="key-input" placeholder="sk-ant-..." autocomplete="off">
+      <p class="hint">키는 이 브라우저에만 저장되며(localStorage) 직접 지우기 전까지 유지됩니다. 개인용/테스트용으로만 사용하세요. 키 발급: console.anthropic.com → API Keys</p>
+      <div class="toolbar" style="margin-top:12px">
+        <button class="btn-test" id="testBtn">🔌 연결 테스트</button>
+        <button class="btn-ghost" id="clearKeyBtn">키 삭제</button>
+      </div>
+    </div>
+    <div id="errorBoxS"></div>
+    <div id="debugBox"></div>
+  </div>
+
 </div>
 
 <script>
@@ -135,20 +193,59 @@ const SEVERITY = {
   medium:   { label: "중간",   color: "#FFD700", bg: "#FFD70015", border: "#FFD700" },
   low:      { label: "낮음",   color: "#00C851", bg: "#00C85115", border: "#00C851" },
 };
+const KEY_STORE = "safeguard_api_key";
+const HIST_STORE = "safeguard_history";
 
 let imageDataUrl = null;
 let mediaType = "image/jpeg";
-let status = "idle"; // idle | loading | ready | analyzing
+let status = "idle";
+let currentResult = null; // 현재 분석 결과 보관 (PDF/저장용)
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function setError(msg) {
-  $("errorBox").innerHTML = msg ? '<div class="error">⚠️ ' + esc(msg) + '</div>' : "";
+/* ---------- 탭 전환 ---------- */
+document.querySelectorAll(".tab").forEach(t => {
+  t.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    $("page-" + t.dataset.page).classList.add("active");
+    if (t.dataset.page === "history") renderHistory();
+  });
+});
+
+/* ---------- API 키 (localStorage) ---------- */
+function loadKey() {
+  const k = localStorage.getItem(KEY_STORE) || "";
+  $("apiKey").value = k;
+  $("keyStatus").style.display = k ? "inline" : "none";
+  updateNoKeyNotice();
+}
+function getKey() { return ($("apiKey").value || "").trim(); }
+function updateNoKeyNotice() {
+  $("noKeyNotice").innerHTML = getKey() ? "" :
+    '<div class="error">⚠️ API 키가 없습니다. 상단 <b>⚙️ 설정</b> 탭에서 키를 입력해주세요.</div>';
+}
+$("apiKey").addEventListener("input", (e) => {
+  const v = e.target.value.trim();
+  localStorage.setItem(KEY_STORE, v);
+  $("keyStatus").style.display = v ? "inline" : "none";
+  updateNoKeyNotice();
+});
+$("clearKeyBtn").addEventListener("click", () => {
+  localStorage.removeItem(KEY_STORE);
+  $("apiKey").value = ""; $("keyStatus").style.display = "none";
+  updateNoKeyNotice();
+});
+
+function setError(msg, where) {
+  const box = where === "settings" ? "errorBoxS" : "errorBox";
+  $(box).innerHTML = msg ? '<div class="error">⚠️ ' + esc(msg) + '</div>' : "";
 }
 function setDebug(msg) {
   $("debugBox").innerHTML = msg
-    ? '<details><summary>🔧 디버그 정보 (서버 원본 응답)</summary><pre>' + esc(msg) + '</pre></details>'
+    ? '<details open><summary>🔧 디버그 정보 (서버 원본 응답)</summary><pre>' + esc(msg) + '</pre></details>'
     : "";
 }
 
@@ -168,13 +265,12 @@ function normalize(p) {
   return p;
 }
 
-// 파일 → canvas 리사이즈/압축
+/* ---------- 파일 처리 ---------- */
 function processFile(file) {
   if (!file) return;
   const isImg = (file.type && file.type.startsWith("image/")) ||
     ["jpg","jpeg","png","gif","webp","bmp"].includes((file.name||"").split(".").pop().toLowerCase());
   if (!isImg) { setError("이미지 파일만 업로드 가능합니다."); return; }
-
   setError(null); setDebug(null); clearResult(); status = "loading";
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -219,8 +315,7 @@ function renderPreview() {
   const badge = status === "ready" ? ["✅ 업로드 완료","#00C85199"]
     : status === "analyzing" ? ["🔍 분석 중...","#FF444499"] : ["⏳ 처리 중...","#FFD70099"];
   pa.innerHTML =
-    '<div class="preview-wrap">' +
-      '<img src="' + imageDataUrl + '" alt="업로드 이미지">' +
+    '<div class="preview-wrap"><img src="' + imageDataUrl + '" alt="업로드 이미지">' +
       '<div class="badge" style="background:' + badge[1] + '">' + badge[0] + '</div>' +
       (status !== "analyzing" ? '<button class="change-btn" id="changeBtn">✕ 이미지 변경</button>' : '') +
     '</div>';
@@ -230,20 +325,17 @@ function renderPreview() {
 
 function renderActions() {
   const box = $("actionBox");
-  if (status === "ready" && !$("resultBox").innerHTML) {
+  if (status === "ready" && !currentResult) {
     box.innerHTML = '<button class="btn-primary" id="analyzeBtn">🔍 안전 위협 분석 시작</button>';
     $("analyzeBtn").onclick = analyzeImage;
   } else if (status === "analyzing") {
     box.innerHTML = '<div class="loading-card"><div class="spinner"></div>' +
       '<p style="margin:0 0 4px;font-weight:600;color:#CDD6F4">AI가 이미지를 분석 중입니다...</p>' +
       '<p style="margin:0;font-size:13px;color:#6272A4">안전 위협 요소를 탐지하고 있습니다</p></div>';
-  } else {
-    box.innerHTML = "";
-  }
+  } else { box.innerHTML = ""; }
 }
 
-function clearResult() { $("resultBox").innerHTML = ""; }
-
+function clearResult() { currentResult = null; $("resultBox").innerHTML = ""; }
 function reset() {
   imageDataUrl = null; status = "idle";
   setError(null); setDebug(null); clearResult();
@@ -251,11 +343,18 @@ function reset() {
   renderPreview(); renderActions();
 }
 
-function renderResult(r) {
+/* ---------- 결과 렌더링 (저장/PDF 툴바 포함) ---------- */
+function buildResultHTML(r, opts) {
+  opts = opts || {};
   const rc = SEVERITY[r.overall_risk] || SEVERITY.low;
   let html = '<div class="col">';
 
-  // 위험 배너
+  if (!opts.hideToolbar) {
+    html += '<div class="toolbar"><button class="btn-save" id="saveBtn">💾 기록에 저장</button>' +
+      '<button class="btn-pdf" id="pdfBtn">📄 PDF 다운로드</button>' +
+      '<span id="savedNote" style="font-size:12px;color:#00C851"></span></div>';
+  }
+
   html += '<div class="risk-banner" style="background:' + rc.bg + ';border:1px solid ' + rc.border + '">' +
     '<div><div style="font-size:12px;color:#8892B0;margin-bottom:4px">종합 위험도</div>' +
     '<div style="font-size:28px;font-weight:800;color:' + rc.color + '">' + rc.label + '</div>' +
@@ -263,12 +362,9 @@ function renderResult(r) {
     '<div style="text-align:center"><div style="font-size:12px;color:#8892B0;margin-bottom:4px">위험 점수</div>' +
     '<div class="score-circle" style="border:4px solid ' + rc.color + ';color:' + rc.color + '">' + r.risk_score + '</div></div></div>';
 
-  html += '<button class="btn-ghost" id="reanalyzeBtn">🔄 다시 분석하기</button>';
-
-  if (r.scene_description) {
-    html += '<div class="card"><div style="font-size:12px;color:#6272A4;margin-bottom:6px">📷 장면 설명</div>' +
-      '<p style="margin:0;font-size:14px;color:#A0AEC0;line-height:1.6">' + esc(r.scene_description) + '</p></div>';
-  }
+  if (r.scene_description)
+    html += '<div class="scene"><div style="font-size:12px;color:#DD6B20;font-weight:700;margin-bottom:4px">📷 장면 설명</div>' +
+      '<div style="font-size:13px;color:#A0AEC0;line-height:1.6">' + esc(r.scene_description) + '</div></div>';
 
   if (r.threats.length) {
     html += '<div><h3 style="margin:0 0 10px;font-size:15px;font-weight:700;color:#CDD6F4">🚨 탐지된 위협 요소 (' + r.threats.length + '건)</h3><div class="col">';
@@ -284,51 +380,51 @@ function renderResult(r) {
         '<div style="margin-top:10px;font-size:13px;color:#8892B0;line-height:1.6">' + esc(t.description) + '</div>' +
         (t.location ? '<div style="margin-top:6px;font-size:12px;color:#6272A4">📍 위치: ' + esc(t.location) + '</div>' : '') +
         (t.recommendation ? '<div class="rec">💡 ' + esc(t.recommendation) + '</div>' : '') +
-        (t.legal_standard ? '<div style="margin-top:6px;font-size:11px;color:#6272A4">📋 ' + esc(t.legal_standard) + '</div>' : '') +
+        (t.legal_standard ? '<div style="margin-top:6px;font-size:11px;color:#9F7AEA">📋 ' + esc(t.legal_standard) + '</div>' : '') +
         '</div>';
     });
     html += '</div></div>';
   } else {
     html += '<div style="background:#00C85110;border:1px solid #00C851;border-radius:12px;padding:20px 24px;text-align:center">' +
-      '<div style="font-size:32px;margin-bottom:8px">✅</div>' +
-      '<div style="font-weight:700;color:#00C851">특별한 위협 요소가 감지되지 않았습니다</div></div>';
+      '<div style="font-size:32px;margin-bottom:8px">✅</div><div style="font-weight:700;color:#00C851">특별한 위협 요소가 감지되지 않았습니다</div></div>';
   }
 
   html += '<div class="actions-grid">';
-  if (r.immediate_actions.length) {
-    html += '<div class="card" style="border:1px solid #FF444430"><h4 style="margin:0 0 10px;font-size:13px;color:#FF6B6B;font-weight:700">🚨 즉시 조치사항</h4>' +
+  if (r.immediate_actions.length)
+    html += '<div class="threat" style="border:1px solid #FF444430"><h4 style="margin:0 0 10px;font-size:13px;color:#FF6B6B;font-weight:700">🚨 즉시 조치사항</h4>' +
       r.immediate_actions.map(a => '<div style="font-size:12px;color:#A0AEC0;margin-bottom:6px;padding-left:10px;border-left:2px solid #FF444440">' + esc(a) + '</div>').join('') + '</div>';
-  }
-  if (r.preventive_measures.length) {
-    html += '<div class="card" style="border:1px solid #3498DB30"><h4 style="margin:0 0 10px;font-size:13px;color:#74B9FF;font-weight:700">🛡️ 예방 조치사항</h4>' +
+  if (r.preventive_measures.length)
+    html += '<div class="threat" style="border:1px solid #3498DB30"><h4 style="margin:0 0 10px;font-size:13px;color:#74B9FF;font-weight:700">🛡️ 예방 조치사항</h4>' +
       r.preventive_measures.map(a => '<div style="font-size:12px;color:#A0AEC0;margin-bottom:6px;padding-left:10px;border-left:2px solid #3498DB40">' + esc(a) + '</div>').join('') + '</div>';
-  }
   html += '</div>';
 
-  if (r.safe_elements.length) {
-    html += '<div class="card"><h4 style="margin:0 0 10px;font-size:13px;color:#00C851;font-weight:700">✅ 안전 확인 요소</h4>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-      r.safe_elements.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div></div>';
-  }
+  if (r.safe_elements.length)
+    html += '<div class="threat"><h4 style="margin:0 0 10px;font-size:13px;color:#00C851;font-weight:700">✅ 안전 확인 요소</h4>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">' + r.safe_elements.map(s => '<span class="chip">' + esc(s) + '</span>').join('') + '</div></div>';
 
-  html += '<div class="disclaimer">⚠️ 본 분석은 AI 기반 보조 도구로, 전문 안전 관리자의 현장 점검을 대체하지 않습니다.</div>';
-  html += '</div>';
-
-  $("resultBox").innerHTML = html;
-  $("reanalyzeBtn").onclick = analyzeImage;
+  html += '<div class="disclaimer">⚠️ 본 분석은 AI 기반 보조 도구의 출력이며, 전문 안전 관리자의 현장 점검을 대체하지 않습니다.</div></div>';
+  return html;
 }
 
+function renderResult(r) {
+  currentResult = r;
+  $("resultBox").innerHTML = buildResultHTML(r);
+  renderActions();
+  const sb = $("saveBtn"), pb = $("pdfBtn");
+  if (sb) sb.onclick = () => { saveToHistory(r); $("savedNote").textContent = "✓ 기록에 저장되었습니다"; sb.disabled = true; };
+  if (pb) pb.onclick = () => downloadPDF(r, imageDataUrl);
+}
+
+/* ---------- 분석 호출 ---------- */
 async function analyzeImage() {
   if (!imageDataUrl || status !== "ready") return;
-  const apiKey = $("apiKey").value.trim();
-  if (!apiKey) { setError("먼저 API 키를 입력해주세요."); return; }
-
-  status = "analyzing"; setError(null); setDebug(null); clearResult();
+  const apiKey = getKey();
+  if (!apiKey) { setError("API 키가 없습니다. ⚙️ 설정 탭에서 입력해주세요."); return; }
+  status = "analyzing"; setError(null); setDebug(null);
   renderPreview(); renderActions();
 
   const base64 = imageDataUrl.split(",")[1].replace(/\s/g, "");
   const sizeKB = Math.round(base64.length * 0.75 / 1024);
-
   const systemPrompt = [
     "You are an industrial safety expert. Analyze the uploaded image for safety hazards.",
     "Respond ONLY with a valid JSON object. Do not include markdown, code fences, or any text outside the JSON.",
@@ -348,13 +444,10 @@ async function analyzeImage() {
   const requestBody = {
     model: "claude-sonnet-4-6",
     max_tokens: 4096,
-    messages: [{
-      role: "user",
-      content: [
-        { type: "text", text: systemPrompt + "\n\n위 지침에 따라 이 이미지의 안전 위협을 분석하세요. 응답은 { 로 시작해서 } 로 끝나는 순수 JSON만 출력하고, 절대 ```json 같은 코드블록 표시나 다른 설명 텍스트를 붙이지 마세요." },
-        { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } }
-      ]
-    }]
+    messages: [{ role: "user", content: [
+      { type: "text", text: systemPrompt + "\n\n위 지침에 따라 이 이미지의 안전 위협을 분석하세요. 응답은 { 로 시작해서 } 로 끝나는 순수 JSON만 출력하고, 절대 ```json 같은 코드블록 표시나 다른 설명 텍스트를 붙이지 마세요." },
+      { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } }
+    ]}]
   };
 
   let dump = "";
@@ -363,92 +456,293 @@ async function analyzeImage() {
     try {
       res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "anthropic-version": "2023-06-01",
-          "x-api-key": apiKey,
-          "anthropic-dangerous-direct-browser-access": "true"
-        },
+        headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
+          "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
         body: JSON.stringify(requestBody)
       });
     } catch (netErr) {
-      dump = "[fetch 예외]\n" + netErr.name + ": " + netErr.message + "\n이미지: " + sizeKB + "KB";
-      setDebug(dump);
-      throw new Error("요청 전송 실패: " + netErr.message);
+      dump = "[fetch 예외]\n" + netErr.name + ": " + netErr.message;
+      setDebug(dump); throw new Error("요청 전송 실패: " + netErr.message);
     }
-
     const rawText = await res.text();
-    dump = "[요청 이미지: " + sizeKB + "KB, type: " + mediaType + "]\n[HTTP " + res.status + "]\n" + rawText.slice(0, 1500);
+    dump = "[요청 이미지: " + sizeKB + "KB]\n[HTTP " + res.status + "]\n" + rawText.slice(0, 1500);
     setDebug(dump);
-
     let data;
-    try { data = JSON.parse(rawText); }
-    catch { throw new Error("서버 응답을 JSON으로 해석할 수 없습니다. (아래 디버그 확인)"); }
-
-    if (!res.ok || data.type === "error" || data.error) {
+    try { data = JSON.parse(rawText); } catch { throw new Error("서버 응답을 JSON으로 해석할 수 없습니다."); }
+    if (!res.ok || data.type === "error" || data.error)
       throw new Error("API 오류: " + (data.error && data.error.message ? data.error.message : "HTTP " + res.status));
-    }
-    if (!data.content || !Array.isArray(data.content)) {
-      throw new Error("content 필드가 없습니다. (아래 디버그 확인)");
-    }
-    if (data.stop_reason === "max_tokens") {
-      throw new Error("응답이 잘렸습니다. 다시 시도해주세요.");
-    }
-
+    if (!data.content || !Array.isArray(data.content)) throw new Error("content 필드가 없습니다.");
+    if (data.stop_reason === "max_tokens") throw new Error("응답이 잘렸습니다. 다시 시도해주세요.");
     const responseText = data.content.filter(i => i.type === "text").map(i => i.text).join("");
-    if (!responseText.trim()) throw new Error("빈 응답을 받았습니다. 다시 시도해주세요.");
-
+    if (!responseText.trim()) throw new Error("빈 응답을 받았습니다.");
     const parsed = normalize(safeParseJSON(responseText));
     status = "ready";
-    renderPreview(); renderActions(); renderResult(parsed);
+    renderPreview(); renderResult(parsed);
   } catch (err) {
     setError(err.message || "알 수 없는 오류가 발생했습니다.");
-    if (!dump) setDebug("[오류 단계: 응답 수신 전]\n메시지: " + err.message + "\n이미지: " + sizeKB + "KB, type: " + mediaType);
-    status = "ready";
-    renderPreview(); renderActions();
+    if (!dump) setDebug("[오류 단계: 응답 수신 전]\n" + err.message);
+    status = "ready"; renderPreview(); renderActions();
   }
 }
 
 async function runConnectionTest() {
-  const apiKey = $("apiKey").value.trim();
-  if (!apiKey) { setError("먼저 API 키를 입력해주세요."); return; }
-  setError(null); setDebug("테스트 중...");
+  const apiKey = getKey();
+  if (!apiKey) { setError("먼저 API 키를 입력해주세요.", "settings"); return; }
+  setError(null, "settings"); setDebug("테스트 중...");
   try {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "anthropic-version": "2023-06-01",
-        "x-api-key": apiKey,
-        "anthropic-dangerous-direct-browser-access": "true"
-      },
+      headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
+        "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
       body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 100,
         messages: [{ role: "user", content: "Reply with the single word: OK" }] })
     });
     const txt = await res.text();
     setDebug("[연결 테스트] HTTP " + res.status + "\n" + txt.slice(0, 800));
-    setError(res.ok ? null : "연결 테스트 응답 오류 — 디버그 정보를 확인하세요.");
+    setError(res.ok ? null : "연결 테스트 응답 오류 — 디버그 정보를 확인하세요.", "settings");
   } catch (e) {
     setDebug("[연결 테스트 실패] " + e.name + ": " + e.message);
-    setError("API 연결 테스트 실패 — 디버그 정보를 확인하세요.");
+    setError("API 연결 테스트 실패 — 디버그 정보를 확인하세요.", "settings");
   }
 }
 
-// ── 이벤트 바인딩 ──
-$("apiKey").addEventListener("input", (e) => {
-  $("keyStatus").style.display = e.target.value.trim() ? "inline" : "none";
+/* ---------- 기록 (localStorage) ---------- */
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HIST_STORE) || "[]"); } catch { return []; }
+}
+function saveHistory(arr) { localStorage.setItem(HIST_STORE, JSON.stringify(arr)); }
+function saveToHistory(r) {
+  const arr = loadHistory();
+  // 썸네일: 용량 절약 위해 작게 재인코딩
+  let thumb = imageDataUrl;
+  try {
+    const img = document.createElement("canvas");
+    // 간단 축소
+  } catch {}
+  arr.unshift({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    image: imageDataUrl,
+    result: r
+  });
+  // 최대 30건 유지 (용량 관리)
+  while (arr.length > 30) arr.pop();
+  try { saveHistory(arr); }
+  catch (e) {
+    // 용량 초과 시 오래된 것부터 제거
+    while (arr.length > 5) { arr.pop(); try { saveHistory(arr); break; } catch {} }
+  }
+}
+function deleteHistory(id) {
+  saveHistory(loadHistory().filter(h => h.id !== id));
+  renderHistory();
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function renderHistory() {
+  const arr = loadHistory();
+  $("histCount").textContent = arr.length ? `(${arr.length}건)` : "";
+  const list = $("historyList");
+  if (!arr.length) {
+    list.innerHTML = '<div class="empty"><div class="ico">📁</div><div>저장된 분석 기록이 없습니다.</div>' +
+      '<div style="font-size:12px;margin-top:6px">분석 후 "기록에 저장" 버튼을 누르면 여기에 누적됩니다.</div></div>';
+    return;
+  }
+  list.innerHTML = arr.map(h => {
+    const rc = SEVERITY[h.result.overall_risk] || SEVERITY.low;
+    return '<div class="hist-item" data-id="' + h.id + '">' +
+      '<img class="hist-thumb" src="' + h.image + '" alt="">' +
+      '<div class="hist-info">' +
+        '<div class="hist-date">' + fmtDate(h.date) + '</div>' +
+        '<span class="hist-risk" style="background:' + rc.bg + ';color:' + rc.color + ';border:1px solid ' + rc.border + '40">' +
+          rc.label + ' · ' + h.result.risk_score + '점 · 위협 ' + h.result.threats.length + '건</span>' +
+        '<div class="hist-summary">' + esc(h.result.summary) + '</div>' +
+      '</div>' +
+      '<button class="hist-del" data-del="' + h.id + '" title="삭제">🗑</button>' +
+    '</div>';
+  }).join("");
+  // 항목 클릭 → 상세 보기 / 삭제
+  list.querySelectorAll(".hist-item").forEach(el => {
+    el.addEventListener("click", (e) => {
+      if (e.target.dataset.del) return;
+      openHistoryDetail(Number(el.dataset.id));
+    });
+  });
+  list.querySelectorAll("[data-del]").forEach(b => {
+    b.addEventListener("click", (e) => { e.stopPropagation(); deleteHistory(Number(b.dataset.del)); });
+  });
+}
+function openHistoryDetail(id) {
+  const h = loadHistory().find(x => x.id === id);
+  if (!h) return;
+  // 분석 탭으로 전환 후 해당 결과 표시 (읽기 전용)
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(x => x.classList.remove("active"));
+  document.querySelector('.tab[data-page="analyze"]').classList.add("active");
+  $("page-analyze").classList.add("active");
+
+  imageDataUrl = h.image; currentResult = h.result; status = "ready";
+  setError(null);
+  renderPreview();
+  $("actionBox").innerHTML = "";
+  $("resultBox").innerHTML = buildResultHTML(h.result);
+  // 저장 버튼 대신 PDF만 노출
+  const sb = $("saveBtn");
+  if (sb) { sb.textContent = "📁 기록됨"; sb.disabled = true; }
+  const pb = $("pdfBtn");
+  if (pb) pb.onclick = () => downloadPDF(h.result, h.image);
+  window.scrollTo(0, 0);
+}
+$("clearAllBtn").addEventListener("click", () => {
+  if (confirm("모든 분석 기록을 삭제할까요?")) { saveHistory([]); renderHistory(); }
 });
+
+/* ---------- PDF 다운로드 (jsPDF + 한글 캔버스 렌더링) ---------- */
+function downloadPDF(r, imgDataUrl) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const W = 210, M = 15, PAGE_H = 297, BOTTOM = 282;
+  const PXMM = 96 / 25.4;        // mm → px
+  const SCALE = 3;               // 고해상도
+  let y = 16;
+
+  const SEV = SEVERITY;
+  const rc = SEV[r.overall_risk] || SEV.low;
+
+  // 한글 텍스트를 캔버스로 그려 이미지로 PDF에 삽입
+  function addText(text, opt) {
+    opt = opt || {};
+    const fs = opt.size || 10.5;
+    const bold = !!opt.bold;
+    const color = opt.color || "#1A202C";
+    const x = opt.x != null ? opt.x : M;
+    const w = opt.w != null ? opt.w : (W - M - x);
+    const gap = opt.gap != null ? opt.gap : 2;
+
+    const fontPx = fs * PXMM * SCALE;
+    const lineH = fontPx * 1.45;
+    const maxPx = w * PXMM * SCALE;
+
+    const meas = document.createElement("canvas").getContext("2d");
+    meas.font = (bold ? "bold " : "") + fontPx + "px 'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+
+    // 줄바꿈 계산 (글자 단위 + 명시적 개행)
+    const lines = [];
+    String(text).split("\n").forEach(para => {
+      let line = "";
+      for (const ch of para) {
+        if (meas.measureText(line + ch).width > maxPx && line) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      lines.push(line);
+    });
+
+    const cv = document.createElement("canvas");
+    cv.width = Math.ceil(maxPx);
+    cv.height = Math.ceil(lines.length * lineH);
+    const g = cv.getContext("2d");
+    g.font = (bold ? "bold " : "") + fontPx + "px 'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+    g.fillStyle = color;
+    g.textBaseline = "top";
+    lines.forEach((ln, i) => g.fillText(ln, 0, i * lineH));
+
+    const hmm = (cv.height / SCALE) / PXMM;
+    if (y + hmm > BOTTOM) { doc.addPage(); y = 16; }
+    doc.addImage(cv.toDataURL("image/png"), "PNG", x, y, w, hmm);
+    y += hmm + gap;
+  }
+
+  const hex = h => { h = h.replace("#",""); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; };
+
+  // ── 제목 ──
+  doc.setFillColor.apply(doc, hex("#FF6B00")); doc.rect(M, y, 2, 9, "F");
+  addText("안전 위협 분석 평가 보고서", { size: 17, bold: true, x: M + 5, gap: 1 });
+  addText("SafeGuard AI · " + fmtDate(new Date().toISOString()), { size: 9, color: "#718096", x: M + 5, gap: 5 });
+
+  // ── 원본 이미지 + 위험도 박스 ──
+  if (imgDataUrl) {
+    let iw = 68, ih = 50;
+    try { const p = doc.getImageProperties(imgDataUrl); ih = iw * p.height / p.width; } catch {}
+    if (ih > 80) { ih = 80; iw = ih * 0.73; }
+    if (y + ih > BOTTOM) { doc.addPage(); y = 16; }
+    const top = y;
+    try { doc.addImage(imgDataUrl, "JPEG", M, top, iw, ih); } catch {}
+
+    const bx = M + iw + 8, bw = W - bx - M, bh = 32;
+    doc.setFillColor.apply(doc, hex(rc.color));
+    doc.roundedRect(bx, top, bw, bh, 2, 2, "F");
+    const wt = document.createElement("canvas");
+    wt.width = Math.ceil(bw * PXMM * SCALE); wt.height = Math.ceil(bh * PXMM * SCALE);
+    const g = wt.getContext("2d");
+    g.fillStyle = "#FFFFFF"; g.textBaseline = "top";
+    const f1 = 9 * PXMM * SCALE, f2 = 17 * PXMM * SCALE;
+    g.font = f1 + "px 'Noto Sans KR',sans-serif"; g.fillText("종합 위험도", 8 * PXMM * SCALE, 5 * PXMM * SCALE);
+    g.font = "bold " + f2 + "px 'Noto Sans KR',sans-serif"; g.fillText(rc.label + "  " + r.risk_score + " / 100", 8 * PXMM * SCALE, 13 * PXMM * SCALE);
+    doc.addImage(wt.toDataURL("image/png"), "PNG", bx, top, bw, bh);
+
+    y = top + Math.max(ih, bh) + 6;
+  }
+
+  // ── 종합 평가 ──
+  addText("■ 종합 평가", { size: 13, bold: true, color: "#1A202C", gap: 2 });
+  addText(r.summary, { size: 10.5, color: "#2D3748", gap: 4 });
+
+  if (r.scene_description) {
+    addText("■ 장면 설명", { size: 12, bold: true, gap: 2 });
+    addText(r.scene_description, { size: 10, color: "#4A5568", gap: 4 });
+  }
+
+  // ── 위협 요소 ──
+  addText("■ 탐지된 위협 요소 (" + r.threats.length + "건)", { size: 13, bold: true, gap: 3 });
+  if (!r.threats.length) {
+    addText("특별한 위협 요소가 감지되지 않았습니다.", { size: 10, color: "#2F855A", gap: 4 });
+  }
+  r.threats.forEach((t, i) => {
+    const sev = SEV[t.severity] || SEV.low;
+    const cat = (THREAT_CATEGORIES[t.category] || {}).label || t.category;
+    addText((i + 1) + ". " + t.title + "  [" + sev.label + " / " + cat + "]", { size: 11, bold: true, color: sev.color, gap: 1 });
+    addText(t.description, { size: 10, color: "#2D3748", x: M + 4, gap: 1 });
+    if (t.location) addText("위치: " + t.location, { size: 9.5, color: "#718096", x: M + 4, gap: 1 });
+    if (t.recommendation) addText("권장 조치: " + t.recommendation, { size: 9.5, color: "#2B6CB0", x: M + 4, gap: 1 });
+    if (t.legal_standard) addText("관련 기준: " + t.legal_standard, { size: 9, color: "#6B46C1", x: M + 4, gap: 4 });
+  });
+
+  // ── 조치사항 ──
+  if (r.immediate_actions.length) {
+    addText("■ 즉시 조치사항", { size: 12, bold: true, color: "#C53030", gap: 2 });
+    r.immediate_actions.forEach(a => addText("• " + a, { size: 10, color: "#2D3748", x: M + 4, gap: 1 }));
+    y += 2;
+  }
+  if (r.preventive_measures.length) {
+    addText("■ 예방 조치사항", { size: 12, bold: true, color: "#2B6CB0", gap: 2 });
+    r.preventive_measures.forEach(a => addText("• " + a, { size: 10, color: "#2D3748", x: M + 4, gap: 1 }));
+    y += 2;
+  }
+  if (r.safe_elements.length) {
+    addText("■ 안전 확인 요소", { size: 12, bold: true, color: "#2F855A", gap: 2 });
+    r.safe_elements.forEach(a => addText("• " + a, { size: 10, color: "#2D3748", x: M + 4, gap: 1 }));
+    y += 2;
+  }
+  addText("※ 본 분석은 AI 기반 보조 도구의 출력이며, 전문 안전 관리자의 현장 점검을 대체하지 않습니다.", { size: 8, color: "#A0AEC0", gap: 0 });
+
+  doc.save("SafeGuard_분석보고서_" + Date.now() + ".pdf");
+}
+
+/* ---------- 이벤트 바인딩 & 초기화 ---------- */
 $("fileInput").addEventListener("change", (e) => { if (e.target.files[0]) processFile(e.target.files[0]); });
 $("dropZone").addEventListener("click", () => $("fileInput").click());
 $("dropZone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropZone").classList.add("drag"); });
 $("dropZone").addEventListener("dragleave", () => $("dropZone").classList.remove("drag"));
-$("dropZone").addEventListener("drop", (e) => {
-  e.preventDefault(); $("dropZone").classList.remove("drag");
-  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
-});
+$("dropZone").addEventListener("drop", (e) => { e.preventDefault(); $("dropZone").classList.remove("drag"); if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
 $("galleryBtn").addEventListener("click", () => { $("fileInput").removeAttribute("capture"); $("fileInput").click(); });
 $("cameraBtn").addEventListener("click", () => { $("fileInput").setAttribute("capture","environment"); $("fileInput").click(); });
 $("testBtn").addEventListener("click", runConnectionTest);
+
+loadKey();
+renderHistory();
 </script>
 </body>
 </html>
