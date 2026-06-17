@@ -346,7 +346,7 @@ async function analyzeImage() {
   ].join("\n");
 
   const requestBody = {
-    model: "claude-sonnet-4-20250514",
+    model: "claude-sonnet-4-6",
     max_tokens: 4096,
     messages: [{
       role: "user",
@@ -422,7 +422,7 @@ async function runConnectionTest() {
         "x-api-key": apiKey,
         "anthropic-dangerous-direct-browser-access": "true"
       },
-      body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 100,
+      body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 100,
         messages: [{ role: "user", content: "Reply with the single word: OK" }] })
     });
     const txt = await res.text();
