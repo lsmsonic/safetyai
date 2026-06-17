@@ -34,6 +34,13 @@
   .key-input { width: 100%; padding: 10px 12px; border-radius: 8px; background: #0D1117;
     border: 1px solid #2A2F45; color: #E8EAF0; font-size: 13px; font-family: monospace; }
   .hint { margin: 8px 0 0; font-size: 11px; color: #6272A4; line-height: 1.5; }
+  .prov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prov-btn { padding: 14px; border-radius: 10px; background: #0D1117; border: 1px solid #2A2F45;
+    cursor: pointer; text-align: left; transition: all .15s; }
+  .prov-btn:hover { border-color: #3A4060; }
+  .prov-btn.active { border-color: #FF8C00; background: #FF8C0010; }
+  .prov-name { font-size: 14px; font-weight: 700; color: #E8EAF0; }
+  .prov-sub { font-size: 11px; color: #6272A4; margin-top: 3px; font-family: monospace; }
 
   .upload { border: 2px dashed #3A4060; border-radius: 16px; min-height: 180px; cursor: pointer;
     background: #111827; display: flex; flex-direction: column; align-items: center;
@@ -56,6 +63,16 @@
 
   .preview-wrap { position: relative; border-radius: 16px; overflow: hidden; background: #111827; }
   .preview-wrap img { width: 100%; max-height: 380px; object-fit: contain; display: block; }
+  .bbox { position: absolute; border: 2px solid; border-radius: 4px; cursor: pointer;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0); transition: background .15s; }
+  .bbox:hover { background: rgba(255,255,255,0.12); }
+  .bbox-num { position: absolute; top: -11px; left: -11px; width: 22px; height: 22px; border-radius: 50%;
+    color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  .threat-num { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .threat-flash { animation: flash 1.5s ease; }
+  @keyframes flash { 0%,100% { box-shadow: none; } 30% { box-shadow: 0 0 0 3px #FF8C00; } }
   .badge { position: absolute; top: 12px; left: 12px; backdrop-filter: blur(6px);
     border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; color: #fff; }
   .change-btn { position: absolute; top: 12px; right: 12px; background: #0A0E1Acc;
@@ -158,18 +175,49 @@
 
   <!-- ===== 설정 페이지 ===== -->
   <div class="page" id="page-settings">
+    <!-- AI 제공자 선택 -->
     <div class="card">
+      <div style="font-size:13px;font-weight:600;color:#CDD6F4;margin-bottom:10px">🤖 분석에 사용할 AI</div>
+      <div class="prov-grid">
+        <button class="prov-btn active" data-prov="claude">
+          <div class="prov-name">Anthropic Claude</div>
+          <div class="prov-sub">claude-sonnet-4-6</div>
+        </button>
+        <button class="prov-btn" data-prov="gemini">
+          <div class="prov-name">Google Gemini</div>
+          <div class="prov-sub">gemini-2.0-flash</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Claude 키 -->
+    <div class="card" id="claudeCard">
       <div class="key-row">
         <span style="font-size:13px;font-weight:600;color:#CDD6F4">🔑 Anthropic API 키</span>
         <span id="keyStatus" style="font-size:11px;color:#00C851;display:none">● 입력됨</span>
       </div>
       <input type="password" id="apiKey" class="key-input" placeholder="sk-ant-..." autocomplete="off">
-      <p class="hint">키는 이 브라우저에만 저장되며(localStorage) 직접 지우기 전까지 유지됩니다. 개인용/테스트용으로만 사용하세요. 키 발급: console.anthropic.com → API Keys</p>
+      <p class="hint">키 발급: console.anthropic.com → API Keys. 키는 이 브라우저에만 저장됩니다(localStorage).</p>
       <div class="toolbar" style="margin-top:12px">
         <button class="btn-test" id="testBtn">🔌 연결 테스트</button>
         <button class="btn-ghost" id="clearKeyBtn">키 삭제</button>
       </div>
     </div>
+
+    <!-- Gemini 키 -->
+    <div class="card" id="geminiCard" style="display:none">
+      <div class="key-row">
+        <span style="font-size:13px;font-weight:600;color:#CDD6F4">🔑 Google Gemini API 키</span>
+        <span id="gKeyStatus" style="font-size:11px;color:#00C851;display:none">● 입력됨</span>
+      </div>
+      <input type="password" id="geminiKey" class="key-input" placeholder="AIza..." autocomplete="off">
+      <p class="hint">키 발급: aistudio.google.com/apikey. 키는 이 브라우저에만 저장됩니다(localStorage).</p>
+      <div class="toolbar" style="margin-top:12px">
+        <button class="btn-test" id="gTestBtn">🔌 연결 테스트</button>
+        <button class="btn-ghost" id="gClearKeyBtn">키 삭제</button>
+      </div>
+    </div>
+
     <div id="errorBoxS"></div>
     <div id="debugBox"></div>
   </div>
@@ -194,12 +242,15 @@ const SEVERITY = {
   low:      { label: "낮음",   color: "#00C851", bg: "#00C85115", border: "#00C851" },
 };
 const KEY_STORE = "safeguard_api_key";
+const GKEY_STORE = "safeguard_gemini_key";
+const PROV_STORE = "safeguard_provider";
 const HIST_STORE = "safeguard_history";
 
 let imageDataUrl = null;
 let mediaType = "image/jpeg";
 let status = "idle";
-let currentResult = null; // 현재 분석 결과 보관 (PDF/저장용)
+let currentResult = null;
+let provider = "claude"; // claude | gemini
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -215,17 +266,36 @@ document.querySelectorAll(".tab").forEach(t => {
   });
 });
 
-/* ---------- API 키 (localStorage) ---------- */
-function loadKey() {
-  const k = localStorage.getItem(KEY_STORE) || "";
-  $("apiKey").value = k;
-  $("keyStatus").style.display = k ? "inline" : "none";
+/* ---------- 제공자 선택 ---------- */
+function setProvider(p) {
+  provider = p;
+  localStorage.setItem(PROV_STORE, p);
+  document.querySelectorAll(".prov-btn").forEach(b => b.classList.toggle("active", b.dataset.prov === p));
+  $("claudeCard").style.display = p === "claude" ? "block" : "none";
+  $("geminiCard").style.display = p === "gemini" ? "block" : "none";
   updateNoKeyNotice();
 }
-function getKey() { return ($("apiKey").value || "").trim(); }
+document.querySelectorAll(".prov-btn").forEach(b => {
+  b.addEventListener("click", () => setProvider(b.dataset.prov));
+});
+
+/* ---------- API 키 (localStorage) ---------- */
+function getKey() {
+  return provider === "gemini"
+    ? (($("geminiKey").value || "").trim())
+    : (($("apiKey").value || "").trim());
+}
+function loadKey() {
+  const ck = localStorage.getItem(KEY_STORE) || "";
+  const gk = localStorage.getItem(GKEY_STORE) || "";
+  $("apiKey").value = ck;     $("keyStatus").style.display = ck ? "inline" : "none";
+  $("geminiKey").value = gk;  $("gKeyStatus").style.display = gk ? "inline" : "none";
+  setProvider(localStorage.getItem(PROV_STORE) || "claude");
+}
 function updateNoKeyNotice() {
+  const name = provider === "gemini" ? "Gemini" : "Claude";
   $("noKeyNotice").innerHTML = getKey() ? "" :
-    '<div class="error">⚠️ API 키가 없습니다. 상단 <b>⚙️ 설정</b> 탭에서 키를 입력해주세요.</div>';
+    '<div class="error">⚠️ ' + name + ' API 키가 없습니다. 상단 <b>⚙️ 설정</b> 탭에서 키를 입력해주세요.</div>';
 }
 $("apiKey").addEventListener("input", (e) => {
   const v = e.target.value.trim();
@@ -238,14 +308,34 @@ $("clearKeyBtn").addEventListener("click", () => {
   $("apiKey").value = ""; $("keyStatus").style.display = "none";
   updateNoKeyNotice();
 });
+$("geminiKey").addEventListener("input", (e) => {
+  const v = e.target.value.trim();
+  localStorage.setItem(GKEY_STORE, v);
+  $("gKeyStatus").style.display = v ? "inline" : "none";
+  updateNoKeyNotice();
+});
+$("gClearKeyBtn").addEventListener("click", () => {
+  localStorage.removeItem(GKEY_STORE);
+  $("geminiKey").value = ""; $("gKeyStatus").style.display = "none";
+  updateNoKeyNotice();
+});
 
 function setError(msg, where) {
   const box = where === "settings" ? "errorBoxS" : "errorBox";
   $(box).innerHTML = msg ? '<div class="error">⚠️ ' + esc(msg) + '</div>' : "";
 }
+// 연결 테스트 결과: 성공이면 단순 메시지, 실패면 상세 디버그
+function setTestResult(ok, detail) {
+  if (ok) {
+    $("debugBox").innerHTML = '<div style="background:#00C85115;border:1px solid #00C851;border-radius:10px;padding:14px 18px;color:#00C851;font-size:14px;font-weight:600">✅ 연결 완료 — 정상적으로 사용할 수 있습니다.</div>';
+  } else {
+    $("debugBox").innerHTML = '<details open><summary style="color:#FF6B6B">⚠️ 연결 실패 — 자세한 점검 정보</summary><pre>' + esc(detail) + '</pre></details>';
+  }
+}
 function setDebug(msg) {
+  // 분석 중 오류 디버그 (항상 상세)
   $("debugBox").innerHTML = msg
-    ? '<details open><summary>🔧 디버그 정보 (서버 원본 응답)</summary><pre>' + esc(msg) + '</pre></details>'
+    ? '<details><summary>🔧 디버그 정보 (점검용)</summary><pre>' + esc(msg) + '</pre></details>'
     : "";
 }
 
@@ -262,6 +352,12 @@ function normalize(p) {
   p.safe_elements       = Array.isArray(p.safe_elements) ? p.safe_elements : [];
   p.overall_risk        = ["critical","high","medium","low"].includes(p.overall_risk) ? p.overall_risk : "low";
   p.risk_score          = typeof p.risk_score === "number" ? Math.min(100, Math.max(0, p.risk_score)) : 0;
+  // id 보장 + bbox 검증
+  p.threats.forEach((t, i) => {
+    if (t.id == null) t.id = i + 1;
+    if (t.bbox && (typeof t.bbox.x !== "number" || typeof t.bbox.y !== "number" ||
+        typeof t.bbox.w !== "number" || typeof t.bbox.h !== "number")) delete t.bbox;
+  });
   return p;
 }
 
@@ -314,13 +410,45 @@ function renderPreview() {
   pa.style.display = "block";
   const badge = status === "ready" ? ["✅ 업로드 완료","#00C85199"]
     : status === "analyzing" ? ["🔍 분석 중...","#FF444499"] : ["⏳ 처리 중...","#FFD70099"];
+
+  // 결과가 있으면 위협 박스 오버레이 생성
+  let overlay = "";
+  if (currentResult && currentResult.threats && currentResult.threats.length) {
+    currentResult.threats.forEach((t, i) => {
+      const b = t.bbox;
+      if (!b || typeof b.x !== "number") return;
+      const sev = SEVERITY[t.severity] || SEVERITY.low;
+      const left = Math.max(0, Math.min(1, b.x)) * 100;
+      const top = Math.max(0, Math.min(1, b.y)) * 100;
+      const w = Math.max(0, Math.min(1 - b.x, b.w)) * 100;
+      const h = Math.max(0, Math.min(1 - b.y, b.h)) * 100;
+      overlay +=
+        '<div class="bbox" data-tid="' + t.id + '" style="left:' + left + '%;top:' + top + '%;width:' + w + '%;height:' + h + '%;border-color:' + sev.color + '">' +
+          '<span class="bbox-num" style="background:' + sev.color + '">' + (i + 1) + '</span>' +
+        '</div>';
+    });
+  }
+
   pa.innerHTML =
     '<div class="preview-wrap"><img src="' + imageDataUrl + '" alt="업로드 이미지">' +
+      overlay +
       '<div class="badge" style="background:' + badge[1] + '">' + badge[0] + '</div>' +
       (status !== "analyzing" ? '<button class="change-btn" id="changeBtn">✕ 이미지 변경</button>' : '') +
     '</div>';
   const cb = $("changeBtn");
   if (cb) cb.onclick = reset;
+
+  // 박스 터치 → 해당 위협 카드로 스크롤 + 하이라이트
+  pa.querySelectorAll(".bbox").forEach(el => {
+    el.addEventListener("click", () => {
+      const card = document.getElementById("threat-" + el.dataset.tid);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("threat-flash");
+        setTimeout(() => card.classList.remove("threat-flash"), 1500);
+      }
+    });
+  });
 }
 
 function renderActions() {
@@ -368,12 +496,14 @@ function buildResultHTML(r, opts) {
 
   if (r.threats.length) {
     html += '<div><h3 style="margin:0 0 10px;font-size:15px;font-weight:700;color:#CDD6F4">🚨 탐지된 위협 요소 (' + r.threats.length + '건)</h3><div class="col">';
-    r.threats.forEach(t => {
+    r.threats.forEach((t, i) => {
       const sev = SEVERITY[t.severity] || SEVERITY.low;
       const cat = THREAT_CATEGORIES[t.category] || { label: t.category, icon: "⚠️", color: "#888" };
-      html += '<div class="threat" style="border:1px solid ' + sev.border + '30;border-left:3px solid ' + sev.border + '">' +
+      const numBadge = (t.bbox && typeof t.bbox.x === "number")
+        ? '<span class="threat-num" style="background:' + sev.color + '">' + (i + 1) + '</span>' : '';
+      html += '<div class="threat" id="threat-' + t.id + '" style="border:1px solid ' + sev.border + '30;border-left:3px solid ' + sev.border + '">' +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
-          '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">' + cat.icon + '</span>' +
+          '<div style="display:flex;align-items:center;gap:8px">' + numBadge + '<span style="font-size:20px">' + cat.icon + '</span>' +
           '<div><div style="font-weight:700;font-size:15px;color:#E8EAF0">' + esc(t.title) + '</div>' +
           '<div style="font-size:11px;color:' + cat.color + ';margin-top:2px">' + cat.label + '</div></div></div>' +
           '<span class="sev-badge" style="background:' + sev.bg + ';color:' + sev.color + ';border:1px solid ' + sev.border + '40">' + sev.label + '</span></div>' +
@@ -408,6 +538,7 @@ function buildResultHTML(r, opts) {
 
 function renderResult(r) {
   currentResult = r;
+  renderPreview(); // 오버레이(위협 박스) 표시
   $("resultBox").innerHTML = buildResultHTML(r);
   renderActions();
   const sb = $("saveBtn"), pb = $("pdfBtn");
@@ -416,16 +547,8 @@ function renderResult(r) {
 }
 
 /* ---------- 분석 호출 ---------- */
-async function analyzeImage() {
-  if (!imageDataUrl || status !== "ready") return;
-  const apiKey = getKey();
-  if (!apiKey) { setError("API 키가 없습니다. ⚙️ 설정 탭에서 입력해주세요."); return; }
-  status = "analyzing"; setError(null); setDebug(null);
-  renderPreview(); renderActions();
-
-  const base64 = imageDataUrl.split(",")[1].replace(/\s/g, "");
-  const sizeKB = Math.round(base64.length * 0.75 / 1024);
-  const systemPrompt = [
+function buildSystemPrompt() {
+  return [
     "You are an industrial safety expert. Analyze the uploaded image for safety hazards.",
     "Respond ONLY with a valid JSON object. Do not include markdown, code fences, or any text outside the JSON.",
     "All descriptive text values must be written in Korean.",
@@ -434,53 +557,84 @@ async function analyzeImage() {
     "risk_score: integer from 0 to 100",
     "summary: Korean string, 2-3 sentences about overall safety",
     "scene_description: Korean string describing the scene",
-    "threats: array of objects, each with fields: id (integer), category (one of physical fire electrical chemical ergonomic biological structural security), title (Korean), severity (one of critical high medium low), description (Korean), location (Korean), recommendation (Korean), legal_standard (Korean)",
+    "threats: array of objects, each with fields: id (integer), category (one of physical fire electrical chemical ergonomic biological structural security), title (Korean), severity (one of critical high medium low), description (Korean), location (Korean), recommendation (Korean), legal_standard (Korean), bbox (object with x, y, w, h as decimal ratios 0.0-1.0 relative to image width/height, marking the rectangular region of this hazard in the image; x,y = top-left corner)",
+    "For bbox: estimate the smallest rectangle that tightly contains the hazard. If the hazard location cannot be determined, omit bbox.",
     "immediate_actions: array of Korean strings",
     "preventive_measures: array of Korean strings",
     "safe_elements: array of Korean strings",
     "If no threats found set threats to empty array and overall_risk to low."
   ].join("\n");
+}
+const USER_INSTRUCTION = "위 지침에 따라 이 이미지의 안전 위협을 분석하세요. 응답은 { 로 시작해서 } 로 끝나는 순수 JSON만 출력하고, 절대 코드블록 표시나 다른 설명 텍스트를 붙이지 마세요.";
 
-  const requestBody = {
-    model: "claude-sonnet-4-6",
-    max_tokens: 4096,
+// Claude 호출 → {text, dump}
+async function callClaude(apiKey, base64) {
+  const body = {
+    model: "claude-sonnet-4-6", max_tokens: 4096,
     messages: [{ role: "user", content: [
-      { type: "text", text: systemPrompt + "\n\n위 지침에 따라 이 이미지의 안전 위협을 분석하세요. 응답은 { 로 시작해서 } 로 끝나는 순수 JSON만 출력하고, 절대 ```json 같은 코드블록 표시나 다른 설명 텍스트를 붙이지 마세요." },
+      { type: "text", text: buildSystemPrompt() + "\n\n" + USER_INSTRUCTION },
       { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } }
     ]}]
   };
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
+      "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify(body)
+  });
+  const raw = await res.text();
+  const dump = "[Claude] HTTP " + res.status + "\n" + raw.slice(0, 1500);
+  let data; try { data = JSON.parse(raw); } catch { throw { msg: "서버 응답을 JSON으로 해석할 수 없습니다.", dump }; }
+  if (!res.ok || data.type === "error" || data.error)
+    throw { msg: "API 오류: " + (data.error && data.error.message ? data.error.message : "HTTP " + res.status), dump };
+  if (!data.content || !Array.isArray(data.content)) throw { msg: "content 필드가 없습니다.", dump };
+  if (data.stop_reason === "max_tokens") throw { msg: "응답이 잘렸습니다. 다시 시도해주세요.", dump };
+  const text = data.content.filter(i => i.type === "text").map(i => i.text).join("");
+  if (!text.trim()) throw { msg: "빈 응답을 받았습니다.", dump };
+  return { text, dump };
+}
 
+// Gemini 호출 → {text, dump}
+async function callGemini(apiKey, base64) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(apiKey);
+  const body = {
+    contents: [{ parts: [
+      { text: buildSystemPrompt() + "\n\n" + USER_INSTRUCTION },
+      { inline_data: { mime_type: mediaType, data: base64 } }
+    ]}],
+    generationConfig: { maxOutputTokens: 4096, responseMimeType: "application/json" }
+  };
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const raw = await res.text();
+  const dump = "[Gemini] HTTP " + res.status + "\n" + raw.slice(0, 1500);
+  let data; try { data = JSON.parse(raw); } catch { throw { msg: "서버 응답을 JSON으로 해석할 수 없습니다.", dump }; }
+  if (!res.ok || data.error) throw { msg: "API 오류: " + (data.error && data.error.message ? data.error.message : "HTTP " + res.status), dump };
+  const cand = data.candidates && data.candidates[0];
+  const text = cand && cand.content && cand.content.parts ? cand.content.parts.map(p => p.text || "").join("") : "";
+  if (!text.trim()) throw { msg: "빈 응답을 받았습니다.", dump };
+  return { text, dump };
+}
+
+async function analyzeImage() {
+  if (!imageDataUrl || status !== "ready") return;
+  const apiKey = getKey();
+  if (!apiKey) { setError("API 키가 없습니다. ⚙️ 설정 탭에서 입력해주세요."); return; }
+  status = "analyzing"; setError(null); setDebug(null);
+  renderPreview(); renderActions();
+
+  const base64 = imageDataUrl.split(",")[1].replace(/\s/g, "");
   let dump = "";
   try {
-    let res;
-    try {
-      res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
-          "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify(requestBody)
-      });
-    } catch (netErr) {
-      dump = "[fetch 예외]\n" + netErr.name + ": " + netErr.message;
-      setDebug(dump); throw new Error("요청 전송 실패: " + netErr.message);
-    }
-    const rawText = await res.text();
-    dump = "[요청 이미지: " + sizeKB + "KB]\n[HTTP " + res.status + "]\n" + rawText.slice(0, 1500);
-    setDebug(dump);
-    let data;
-    try { data = JSON.parse(rawText); } catch { throw new Error("서버 응답을 JSON으로 해석할 수 없습니다."); }
-    if (!res.ok || data.type === "error" || data.error)
-      throw new Error("API 오류: " + (data.error && data.error.message ? data.error.message : "HTTP " + res.status));
-    if (!data.content || !Array.isArray(data.content)) throw new Error("content 필드가 없습니다.");
-    if (data.stop_reason === "max_tokens") throw new Error("응답이 잘렸습니다. 다시 시도해주세요.");
-    const responseText = data.content.filter(i => i.type === "text").map(i => i.text).join("");
-    if (!responseText.trim()) throw new Error("빈 응답을 받았습니다.");
-    const parsed = normalize(safeParseJSON(responseText));
+    const out = provider === "gemini" ? await callGemini(apiKey, base64) : await callClaude(apiKey, base64);
+    dump = out.dump; setDebug(dump);
+    const parsed = normalize(safeParseJSON(out.text));
     status = "ready";
-    renderPreview(); renderResult(parsed);
+    renderResult(parsed);
   } catch (err) {
-    setError(err.message || "알 수 없는 오류가 발생했습니다.");
-    if (!dump) setDebug("[오류 단계: 응답 수신 전]\n" + err.message);
+    const msg = err && err.msg ? err.msg : (err.message || "알 수 없는 오류가 발생했습니다.");
+    dump = err && err.dump ? err.dump : ("[오류] " + msg);
+    setError(msg);
+    setDebug(dump);
     status = "ready"; renderPreview(); renderActions();
   }
 }
@@ -488,21 +642,27 @@ async function analyzeImage() {
 async function runConnectionTest() {
   const apiKey = getKey();
   if (!apiKey) { setError("먼저 API 키를 입력해주세요.", "settings"); return; }
-  setError(null, "settings"); setDebug("테스트 중...");
+  setError(null, "settings"); $("debugBox").innerHTML = '<div style="color:#6272A4;font-size:13px">테스트 중...</div>';
   try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
-        "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 100,
-        messages: [{ role: "user", content: "Reply with the single word: OK" }] })
-    });
-    const txt = await res.text();
-    setDebug("[연결 테스트] HTTP " + res.status + "\n" + txt.slice(0, 800));
-    setError(res.ok ? null : "연결 테스트 응답 오류 — 디버그 정보를 확인하세요.", "settings");
+    if (provider === "gemini") {
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=" + encodeURIComponent(apiKey);
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Reply with: OK" }] }] }) });
+      const txt = await res.text();
+      setTestResult(res.ok, "[Gemini] HTTP " + res.status + "\n" + txt.slice(0, 800));
+    } else {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01",
+          "x-api-key": apiKey, "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 100,
+          messages: [{ role: "user", content: "Reply with the single word: OK" }] })
+      });
+      const txt = await res.text();
+      setTestResult(res.ok, "[Claude] HTTP " + res.status + "\n" + txt.slice(0, 800));
+    }
   } catch (e) {
-    setDebug("[연결 테스트 실패] " + e.name + ": " + e.message);
-    setError("API 연결 테스트 실패 — 디버그 정보를 확인하세요.", "settings");
+    setTestResult(false, "[연결 실패] " + e.name + ": " + e.message + "\n\n네트워크 차단 또는 키 오류일 수 있습니다.");
   }
 }
 
@@ -740,6 +900,7 @@ $("dropZone").addEventListener("drop", (e) => { e.preventDefault(); $("dropZone"
 $("galleryBtn").addEventListener("click", () => { $("fileInput").removeAttribute("capture"); $("fileInput").click(); });
 $("cameraBtn").addEventListener("click", () => { $("fileInput").setAttribute("capture","environment"); $("fileInput").click(); });
 $("testBtn").addEventListener("click", runConnectionTest);
+$("gTestBtn").addEventListener("click", runConnectionTest);
 
 loadKey();
 renderHistory();
