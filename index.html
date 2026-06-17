@@ -63,12 +63,12 @@
 
   .preview-wrap { position: relative; border-radius: 16px; overflow: hidden; background: #111827; }
   .preview-wrap img { width: 100%; max-height: 380px; object-fit: contain; display: block; }
-  .bbox { position: absolute; border: 2px solid; border-radius: 4px; cursor: pointer;
-    box-shadow: 0 0 0 9999px rgba(0,0,0,0); transition: background .15s; }
-  .bbox:hover { background: rgba(255,255,255,0.12); }
-  .bbox-num { position: absolute; top: -11px; left: -11px; width: 22px; height: 22px; border-radius: 50%;
-    color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  .marker { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px;
+    border-radius: 50%; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6); transition: transform .12s; z-index: 5; }
+  .marker:hover { transform: translate(-50%, -50%) scale(1.18); }
+  .marker:active { transform: translate(-50%, -50%) scale(0.95); }
   .threat-num { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .threat-flash { animation: flash 1.5s ease; }
@@ -411,20 +411,19 @@ function renderPreview() {
   const badge = status === "ready" ? ["✅ 업로드 완료","#00C85199"]
     : status === "analyzing" ? ["🔍 분석 중...","#FF444499"] : ["⏳ 처리 중...","#FFD70099"];
 
-  // 결과가 있으면 위협 박스 오버레이 생성
+  // 결과가 있으면 위협 위치에 번호 마커만 표시 (영역 박스 없음 → 클릭 간섭 방지)
   let overlay = "";
   if (currentResult && currentResult.threats && currentResult.threats.length) {
     currentResult.threats.forEach((t, i) => {
       const b = t.bbox;
       if (!b || typeof b.x !== "number") return;
       const sev = SEVERITY[t.severity] || SEVERITY.low;
-      const left = Math.max(0, Math.min(1, b.x)) * 100;
-      const top = Math.max(0, Math.min(1, b.y)) * 100;
-      const w = Math.max(0, Math.min(1 - b.x, b.w)) * 100;
-      const h = Math.max(0, Math.min(1 - b.y, b.h)) * 100;
+      // 위협 영역의 중심점 좌표 계산
+      const cx = Math.max(0, Math.min(1, b.x + (b.w || 0) / 2)) * 100;
+      const cy = Math.max(0, Math.min(1, b.y + (b.h || 0) / 2)) * 100;
       overlay +=
-        '<div class="bbox" data-tid="' + t.id + '" style="left:' + left + '%;top:' + top + '%;width:' + w + '%;height:' + h + '%;border-color:' + sev.color + '">' +
-          '<span class="bbox-num" style="background:' + sev.color + '">' + (i + 1) + '</span>' +
+        '<div class="marker" data-tid="' + t.id + '" style="left:' + cx + '%;top:' + cy + '%;background:' + sev.color + '">' +
+          (i + 1) +
         '</div>';
     });
   }
@@ -439,7 +438,7 @@ function renderPreview() {
   if (cb) cb.onclick = reset;
 
   // 박스 터치 → 해당 위협 카드로 스크롤 + 하이라이트
-  pa.querySelectorAll(".bbox").forEach(el => {
+  pa.querySelectorAll(".marker").forEach(el => {
     el.addEventListener("click", () => {
       const card = document.getElementById("threat-" + el.dataset.tid);
       if (card) {
